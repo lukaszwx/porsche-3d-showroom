@@ -1,14 +1,10 @@
 "use client";
 
+import type React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
-import {
-    Center,
-    Environment,
-    OrbitControls,
-    useGLTF,
-} from "@react-three/drei";
+import { Center, Environment, OrbitControls, useGLTF } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
 import gsap from "gsap";
@@ -68,7 +64,6 @@ function slugToWheelIndex(slug: string | null) {
     const idx = WHEEL_FINISH.findIndex((w) => slugify(w.name) === s);
     return idx >= 0 ? idx : 0;
 }
-// --------------------------
 
 // ---------- paint rules ----------
 function isForbiddenMaterial(matName: string) {
@@ -105,8 +100,22 @@ function looksPaintableMaterial(matName: string) {
     const paintHints = ["paint", "body", "carbody", "exterior", "coach", "shell"];
     return paintHints.some((k) => n.includes(k));
 }
-// ------------------------------
 
+// ---------- type helpers ----------
+type NamedMaterial = THREE.Material & { name?: string };
+
+type AnyMesh = THREE.Mesh<THREE.BufferGeometry, THREE.Material | THREE.Material[]>;
+
+function isMesh(obj: THREE.Object3D): obj is AnyMesh {
+    // mais confiável que instanceof no build
+    return (obj as any)?.isMesh === true;
+}
+
+function materialName(m: THREE.Material | undefined | null) {
+    return ((m as NamedMaterial | null)?.name ?? "").trim();
+}
+
+// ---------- model ----------
 function Model({
                    url,
                    paintHex,
@@ -123,38 +132,42 @@ function Model({
     const paintMaterials = useMemo(() => {
         const mats = new Set<THREE.MeshStandardMaterial>();
 
+        // 1) tenta achar materiais "pintáveis" por nome
         root.traverse((obj) => {
-            const mesh = obj as THREE.Mesh;
-            if (!mesh.isMesh) return;
+            if (!isMesh(obj)) return;
 
-            const material = mesh.material;
-            const list = Array.isArray(material) ? material : [material];
+            const mesh = obj;
+            const mat = mesh.material;
+            const list = Array.isArray(mat) ? mat : [mat];
 
             list.forEach((m) => {
-                const mm = m as THREE.MeshStandardMaterial;
-                if (!mm) return;
+                if (!m) return;
 
+                const mm = m as THREE.MeshStandardMaterial;
                 const name = (mm.name || "").trim();
+
                 if (name && !isForbiddenMaterial(name) && looksPaintableMaterial(name)) {
                     mats.add(mm);
                 }
             });
         });
 
-        // fallback: pinta o maior mesh não proibido
+        // 2) fallback: pinta o maior mesh não proibido
         if (mats.size === 0) {
-            let biggestMesh: THREE.Mesh | null = null;
-            let biggestVolume = -1;
+            // ✅ wrapper tipado (impede "let x = null" virar x:null -> never)
+            const pick: { current: AnyMesh | null; volume: number } = {
+                current: null,
+                volume: -1,
+            };
 
             root.traverse((obj) => {
-                const mesh = obj as THREE.Mesh;
-                if (!mesh.isMesh) return;
+                if (!isMesh(obj)) return;
 
-                const material = mesh.material;
-                const list = Array.isArray(material) ? material : [material];
-                const hasForbidden = list.some((m) =>
-                    isForbiddenMaterial(((m as THREE.MeshStandardMaterial)?.name || "").toLowerCase())
-                );
+                const mesh = obj;
+                const mat = mesh.material;
+                const list = Array.isArray(mat) ? mat : [mat];
+
+                const hasForbidden = list.some((m) => isForbiddenMaterial(materialName(m)));
                 if (hasForbidden) return;
 
                 const geo = mesh.geometry;
@@ -168,17 +181,18 @@ function Model({
                 bb.getSize(size);
                 const vol = size.x * size.y * size.z;
 
-                if (vol > biggestVolume) {
-                    biggestVolume = vol;
-                    biggestMesh = mesh;
+                if (vol > pick.volume) {
+                    pick.volume = vol;
+                    pick.current = mesh;
                 }
             });
 
-            if (biggestMesh) {
-                const material = biggestMesh.material;
-                const list = Array.isArray(material) ? material : [material];
+            if (pick.current) {
+                const mat = pick.current.material; // ✅ aqui não vira never
+                const list = Array.isArray(mat) ? mat : [mat];
                 list.forEach((m) => {
-                    if (m) mats.add(m as THREE.MeshStandardMaterial);
+                    if (!m) return;
+                    mats.add(m as unknown as THREE.MeshStandardMaterial);
                 });
             }
         }
@@ -201,19 +215,19 @@ function Model({
         const mats: THREE.MeshStandardMaterial[] = [];
 
         root.traverse((obj) => {
-            const mesh = obj as THREE.Mesh;
-            if (!mesh.isMesh) return;
+            if (!isMesh(obj)) return;
 
+            const mesh = obj;
             const isWheelMesh = mesh.name.startsWith("Cylinder000") || mesh.name.startsWith("Cylinder001");
             if (!isWheelMesh) return;
 
-            const material = mesh.material;
-            const list = Array.isArray(material) ? material : [material];
+            const mat = mesh.material;
+            const list = Array.isArray(mat) ? mat : [mat];
 
             list.forEach((m, idx) => {
-                const mm = m as THREE.MeshStandardMaterial;
-                if (!mm) return;
+                if (!m) return;
 
+                const mm = m as THREE.MeshStandardMaterial;
                 if ((mm.name || "").toLowerCase() === "silver") {
                     const cloned = mm.clone();
                     cloned.name = `${mm.name}_wheel_clone_${mesh.name}_${idx}`;
@@ -328,7 +342,8 @@ export default function CarModelViewer({ modelUrl }: { modelUrl: string }) {
     useEffect(() => {
         const sp = new URLSearchParams(searchParams.toString());
 
-        const selectedPaint = PAINTS.find((p) => p.hex.toLowerCase() === paintHex.toLowerCase()) ?? PAINTS[0];
+        const selectedPaint =
+            PAINTS.find((p) => p.hex.toLowerCase() === paintHex.toLowerCase()) ?? PAINTS[0];
         const nextColor = paintToSlug(selectedPaint);
         const nextWheels = wheelToSlug(wheelFinishIndex);
 
@@ -344,7 +359,11 @@ export default function CarModelViewer({ modelUrl }: { modelUrl: string }) {
     // GSAP: animate stage + panel
     useEffect(() => {
         if (stageRef.current) {
-            gsap.fromTo(stageRef.current, { opacity: 0, scale: 0.985 }, { opacity: 1, scale: 1, duration: 0.7, ease: "power3.out" });
+            gsap.fromTo(
+                stageRef.current,
+                { opacity: 0, scale: 0.985 },
+                { opacity: 1, scale: 1, duration: 0.7, ease: "power3.out" }
+            );
         }
         if (uiRef.current) {
             gsap.fromTo(uiRef.current, { y: -12, opacity: 0 }, { y: 0, opacity: 1, duration: 0.55, ease: "power3.out" });
@@ -472,9 +491,7 @@ export default function CarModelViewer({ modelUrl }: { modelUrl: string }) {
     const DetailsPanel = (
         <div className="rounded-2xl border border-white/10 bg-black/50 backdrop-blur p-3">
             <p className="text-xs text-white/70 mb-1">Details</p>
-            <p className="text-sm text-white/70 leading-relaxed">
-                Coming soon: calipers, decals, lights, interiors.
-            </p>
+            <p className="text-sm text-white/70 leading-relaxed">Coming soon: calipers, decals, lights, interiors.</p>
 
             <div className="mt-3">
                 <button
@@ -491,7 +508,6 @@ export default function CarModelViewer({ modelUrl }: { modelUrl: string }) {
 
     return (
         <div className="w-full h-full relative" ref={stageRef}>
-            {/* DESKTOP UI + FAB */}
             {!isMobile && (
                 <>
                     {uiHidden && (
@@ -516,16 +532,13 @@ export default function CarModelViewer({ modelUrl }: { modelUrl: string }) {
                             Reset view
                         </button>
 
-                        <div className="rounded-2xl border border-white/10 bg-black/50 backdrop-blur p-3">
-                            {TabsBar}
-                        </div>
+                        <div className="rounded-2xl border border-white/10 bg-black/50 backdrop-blur p-3">{TabsBar}</div>
 
                         {ActivePanel}
                     </div>
                 </>
             )}
 
-            {/* MOBILE: keep it simple for performance */}
             {isMobile && (
                 <div className="absolute left-3 right-3 bottom-3 z-20">
                     <div className="rounded-3xl border border-white/10 bg-black/55 backdrop-blur-xl p-4">
@@ -539,7 +552,6 @@ export default function CarModelViewer({ modelUrl }: { modelUrl: string }) {
                 </div>
             )}
 
-            {/* Canvas */}
             <div
                 className="absolute inset-0"
                 onPointerDown={() => {
@@ -566,17 +578,12 @@ export default function CarModelViewer({ modelUrl }: { modelUrl: string }) {
                     <Suspense fallback={null}>
                         <Environment preset="city" />
 
-                        {/* Piso leve (sem reflexo pesado) */}
                         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.9, 0]}>
                             <planeGeometry args={[20, 20]} />
                             <meshStandardMaterial color="#050505" roughness={0.9} metalness={0.1} />
                         </mesh>
 
-                        <Model
-                            url={modelUrl}
-                            paintHex={paintHex}
-                            wheelFinishIndex={wheelFinishIndex}
-                        />
+                        <Model url={modelUrl} paintHex={paintHex} wheelFinishIndex={wheelFinishIndex} />
                     </Suspense>
 
                     <OrbitControls
