@@ -1,4 +1,4 @@
-import CarModelViewer from "@/components/CarModelViewer";
+import ViewerBlock from "@/components/ViewerBlock";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -135,7 +135,8 @@ export default function Home() {
                         </div>
 
                         <div className="h-[55vh] min-h-[420px]">
-                            <CarModelViewer modelUrl="/models/porsche911.glb" />
+                            {/* ✅ Carregado somente no client (sem quebrar prerender da Vercel) */}
+                            <ViewerBlock />
                         </div>
 
                         <div className="px-5 py-4 border-t border-white/10 flex flex-wrap gap-2">
@@ -156,7 +157,9 @@ export default function Home() {
             {/* 911 – ESPECIFICAÇÕES */}
             <section id="specs" className="mx-auto max-w-6xl px-4 py-10">
                 <div className="rounded-3xl border border-white/10 bg-white/5 p-6 md:p-8">
-                    <h2 className="text-2xl md:text-3xl font-semibold">911 — Dados principais</h2>
+                    <h2 className="text-2xl md:text-3xl font-semibold">
+                        911 — Dados principais
+                    </h2>
 
                     <p className="mt-3 text-white/60 max-w-3xl">
                         Números que definem o comportamento do modelo.
@@ -190,8 +193,8 @@ export default function Home() {
 
                     <p className="mt-3 text-white/60 max-w-3xl">
                         Controles simples e resposta suave para focar no essencial:
-                        proporção, superfície e luz. A interface sai do caminho quando você
-                        interage.
+                        proporção, superfície e luz. A interface sai do caminho quando
+                        você interage.
                     </p>
 
                     <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -226,7 +229,10 @@ export default function Home() {
                             Escolha um modelo e entre no configurador.
                         </p>
                     </div>
-                    <a href="#specs" className="text-sm text-white/70 hover:text-white transition">
+                    <a
+                        href="#specs"
+                        className="text-sm text-white/70 hover:text-white transition"
+                    >
                         ver especificações →
                     </a>
                 </div>
