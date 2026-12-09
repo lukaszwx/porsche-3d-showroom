@@ -1,45 +1,71 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-html,
-body {
-  max-width: 100vw;
-  overflow-x: hidden;
-}
-
-body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-* {
-  box-sizing: border-box;
-  padding: 0;
-  margin: 0;
-}
-
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
-  }
-}
+:root { color-scheme: dark; --fundo:#101113; --texto:#f1f0ec; --suave:#a6a7a9; --linha:#333539; --vermelho:#d92136; }
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { margin:0; background:var(--fundo); color:var(--texto); font-family:Arial,Helvetica,sans-serif; -webkit-font-smoothing:antialiased; }
+a { color:inherit; text-decoration:none; }
+button { color:inherit; font:inherit; cursor:pointer; }
+button:focus-visible,a:focus-visible { outline:2px solid #f4f4f4; outline-offset:4px; }
+.showroom { max-width:1600px; padding:0 clamp(20px,4vw,72px); margin:auto; }
+.cabecalho { min-height:84px; display:flex; align-items:center; justify-content:space-between; gap:24px; border-bottom:1px solid var(--linha); }
+.marca { display:flex; align-items:center; gap:13px; font-size:17px; font-weight:700; letter-spacing:.18em; }
+.marca small { display:block; color:var(--suave); font-size:9px; letter-spacing:.24em; margin-top:4px; }
+.cabecalho nav { display:flex; gap:32px; font-size:13px; }
+.cabecalho nav a:hover,.rodape a:hover { color:#fff; text-decoration:underline; text-underline-offset:5px; }
+.edicao,.sobretitulo,.identificacao { font-size:10px; font-weight:600; letter-spacing:.17em; color:var(--suave); }
+.introducao { display:flex; align-items:flex-end; justify-content:space-between; gap:32px; padding:34px 0 28px; }
+.sobretitulo { display:flex; align-items:center; gap:9px; margin:0 0 12px; }
+.sobretitulo>span,.ponto { width:7px; height:7px; background:var(--vermelho); display:inline-block; }
+.introducao h1 { font-size:clamp(88px,13vw,184px); letter-spacing:-.09em; line-height:.8; margin:0; font-weight:750; }
+.introducao h1 span { color:var(--vermelho); }
+.introducao-texto { max-width:360px; padding-bottom:6px; }
+.introducao-texto h2 { font-size:24px; font-weight:500; margin:0 0 8px; }
+.introducao-texto p,.sobre>p { margin:0; line-height:1.65; font-size:14px; color:var(--suave); }
+.configurador { display:grid; grid-template-columns:minmax(0,1fr) 310px; border:1px solid var(--linha); min-height:540px; animation:entrada .7s ease both; }
+@keyframes entrada { from {opacity:0; transform:translateY(10px)} to {opacity:1; transform:translateY(0)} }
+.palco { min-width:0; min-height:540px; position:relative; isolation:isolate; overflow:hidden; background:radial-gradient(ellipse at 50% 44%,#5c6065 0%,#292c30 45%,#16181a 80%); }
+.marca-dagua { position:absolute; top:50%; left:50%; transform:translate(-50%,-55%); color:#fff; opacity:.055; font-size:clamp(180px,28vw,480px); font-weight:750; letter-spacing:-.11em; pointer-events:none; user-select:none; }
+.cena { position:absolute; inset:0 0 60px; }
+.cena canvas { touch-action:none; }
+.identificacao { position:absolute; z-index:1; top:23px; left:23px; right:23px; display:flex; gap:9px; align-items:center; pointer-events:none; }
+.identificacao>span:last-child { margin-left:auto; }
+.instrucoes { position:absolute; bottom:25px; left:22px; display:flex; gap:18px; color:#c5c6c8; font-size:11px; pointer-events:none; }
+.instrucoes span,.comandos-camera button,.restaurar { display:flex; align-items:center; gap:7px; }
+.comandos-camera { position:absolute; right:20px; bottom:18px; display:flex; gap:8px; }
+.comandos-camera button,.restaurar,.carregamento-inicial button { background:#191b1e; border:1px solid #54565a; padding:10px 12px; min-height:42px; font-size:12px; }
+.comandos-camera button:hover,.restaurar:hover,.carregamento-inicial button:hover { border-color:var(--texto); }
+.comandos-camera button[aria-pressed="true"] { border-color:var(--vermelho); }
+.painel { display:flex; flex-direction:column; padding:28px 24px; background:#18191c; border-left:1px solid var(--linha); }
+.painel h2 { margin:0; font-size:34px; letter-spacing:-.055em; font-weight:500; }
+.painel-cabecalho { padding-bottom:26px; border-bottom:1px solid var(--linha); }
+fieldset { min-width:0; padding:20px 0 24px; margin:0; border:0; border-bottom:1px solid var(--linha); }
+legend { float:left; width:100%; padding:0; font-size:14px; font-weight:600; margin:0 0 14px; }
+legend span { margin-right:9px; color:var(--suave); font-size:10px; font-weight:400; }
+.selecionado { clear:both; font-size:13px; color:var(--suave); margin:0 0 12px; }
+.amostras { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; }
+.amostras button { background:transparent; padding:3px; border:1px solid transparent; aspect-ratio:1; min-height:34px; border-radius:50%; }
+.amostras button span { display:block; background:var(--amostra); border:1px solid #ffffff32; width:100%; height:100%; border-radius:50%; }
+.amostras button[aria-pressed="true"] { border-color:var(--texto); }
+.acabamentos { clear:both; display:grid; gap:6px; }
+.acabamentos button { display:flex; align-items:center; gap:10px; background:transparent; border:1px solid var(--linha); padding:10px; text-align:left; font-size:13px; min-height:44px; }
+.acabamentos button[aria-pressed="true"] { border-color:#b7b8ba; }
+.amostra-roda { width:16px; height:16px; border:1px solid #ffffff30; border-radius:50%; }
+.indicador { margin-left:auto; width:7px; height:7px; border:1px solid #8b8b8b; border-radius:50%; }
+.acabamentos button[aria-pressed="true"] .indicador { background:var(--vermelho); border-color:var(--vermelho); }
+.restaurar { margin-top:auto; justify-content:center; }
+.carregamento-inicial { min-height:540px; background:#1b1c1f; display:grid; place-content:center; justify-items:center; gap:16px; text-align:center; color:var(--suave); }
+.progresso { width:220px; padding:18px; background:#151618ed; border:1px solid var(--linha); display:grid; gap:10px; text-align:center; color:#fff; }
+.progresso span { font-size:10px; letter-spacing:.15em; }
+.progresso strong { font-size:30px; }
+.progresso progress { width:100%; accent-color:var(--vermelho); }
+.sobre { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:40px; padding:54px 0; border-bottom:1px solid var(--linha); }
+.sobre h2 { font-size:clamp(24px,3vw,42px); margin:0; letter-spacing:-.04em; font-weight:500; }
+.rodape { display:flex; justify-content:space-between; flex-wrap:wrap; gap:18px; padding:24px 0; color:var(--suave); font-size:11px; }
+#configurador,#sobre { scroll-margin-top:20px; }
+@media (max-width:1250px) { .instrucoes span:last-child { display:none; } }
+@media (max-width:850px) { .configurador { grid-template-columns:1fr; } .palco { min-height:clamp(340px,58vw,520px); } .painel { border-left:0; border-top:1px solid var(--linha); } .amostras { grid-template-columns:repeat(6,44px); } .restaurar { margin-top:18px; } .edicao { display:none; } .introducao { align-items:flex-start; flex-direction:column; gap:22px; } .introducao-texto { max-width:550px; } .instrucoes span:last-child { display:none; } }
+@media (max-width:520px) { .showroom { padding:0 16px; } .cabecalho { min-height:72px; gap:12px; } .cabecalho nav { gap:14px; font-size:12px; } .marca { font-size:13px; gap:8px; } .marca small { font-size:8px; } .introducao { padding:27px 0 22px; } .palco { min-height:390px; } .cena { bottom:88px; } .identificacao { top:15px; left:14px; right:14px; } .comandos-camera { bottom:12px; left:12px; right:12px; justify-content:center; } .instrucoes { bottom:64px; left:0; right:0; justify-content:center; } .painel { padding:23px 16px; } .amostras { grid-template-columns:repeat(6,minmax(0,44px)); } .sobre { grid-template-columns:1fr; gap:16px; padding:36px 0; } .rodape { flex-direction:column; } }
+@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } .configurador { animation:none; } }
